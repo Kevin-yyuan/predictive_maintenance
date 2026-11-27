@@ -1,72 +1,31 @@
-# Predictive Maintenance for Trucks
+# Predictive maintenance for trucks
 
-This project aims to predict the probability of a mechanical failure in a fleet of trucks using machine learning. By analyzing historical data, we can identify patterns that precede failures and proactively schedule maintenance to reduce costs and increase fleet reliability.
+**Predicts which trucks are in the 30 days before a failure from sensor readings. Tested on trucks it never saw, the model catches 49% of pre-failure readings with 55% precision (ROC AUC 0.79), where the "never fails" baseline scores 95.5% accuracy and catches none.**
 
-## Project Structure
+[![License: MIT](https://img.shields.io/badge/license-MIT-teal.svg)](LICENSE) · [On kevinyy.com](https://www.kevinyy.com/#p-predictive-maintenance)
 
-- `data_generation.py`: A Python script to generate the synthetic dataset for this project.
-- `predictive_maintenance_fixed.ipynb`: A Jupyter notebook that contains the complete analysis, from data loading and EDA to model training and prediction.
-- `sample_data/`: A directory containing the generated CSV files.
+## What it shows
+- **The problem:** a breakdown on the road costs far more than a planned repair, but failures are rare, so accuracy is a misleading score.
+- **The approach:** join sensor, vehicle and driver-event data, label readings in the 30 days before a logged failure, add rolling averages per truck, and compare logistic regression, random forest and XGBoost with class weighting.
+- **The result (random forest):** recall 0.49, precision 0.55, ROC AUC 0.79 on 3,980 readings from held-out trucks.
 
-## Getting Started
+## Run it
+```bash
+uv venv && uv pip install -r requirements.txt
+uv run python data_generation.py
+uv run jupyter nbconvert --to notebook --execute predictive_maintenance.ipynb
+```
 
-### Prerequisites
+## How it works
+1. `data_generation.py` writes trucks, maintenance logs, 20,000 sensor readings, driver events and a 100-row prediction set (seeded, fixed dates).
+2. The notebook labels pre-failure readings, joins the latest driver event within 24 hours, builds rolling features and splits by truck so a truck's readings never land in both train and test.
+3. Models are scored on probabilities (ROC AUC) and at a 0.5 cut-off (precision, recall), next to a majority-class baseline.
 
-- Python 3.x
-- Jupyter Notebook
-- The following Python libraries:
-  - pandas
-  - numpy
-  - matplotlib
-  - seaborn
-  - scikit-learn
-  - xgboost
-  - faker
+## Data
+Synthetic. In the 30 days before a failure, vibration rises by up to 1.2, engine temperature by up to 8 degrees, and oil pressure falls by up to 12, scaling up as the failure nears. About 4.5% of readings fall in a pre-failure window.
 
-### Installation
+## Limits and next steps
+- **Re-checked 2026-11-27:** the first version assigned failures at random, so every model matched the base rate (94.8% accuracy, almost no failures caught), and ROC AUC was computed on 0/1 predictions. The generator now plants the drift above, and the split, scoring and baseline are fixed.
+- **Rows, not trucks.** The score counts readings; a maintenance planner cares about trucks flagged per week.
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/Kevin-yyuan/predictive_maintenance.git
-    ```
-2.  **Install the required libraries:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-### How to Run
-
-1.  **Generate the data:**
-    Run the `data_generation.py` script to generate the synthetic dataset.
-
-    ```bash
-    python data_generation.py
-    ```
-
-    This will create the following files in the `sample_data` directory:
-
-    - `vehicle_info.csv`
-    - `maintenance_logs.csv`
-    - `sensor_data.csv`
-    - `driver_behavior.csv`
-    - `predict_set.csv`
-
-2.  **Run the Jupyter notebook:**
-    Start the Jupyter Notebook server:
-    ```bash
-    jupyter notebook
-    ```
-    Then, open the `predictive_maintenance.ipynb` file and run the cells in order.
-
-## Project Overview
-
-The project is divided into the following stages:
-
-1.  **Data Generation:** A synthetic dataset is created to simulate real-world truck data.
-2.  **Exploratory Data Analysis (EDA):** The data is analyzed to understand its characteristics and identify patterns.
-3.  **Data Preprocessing and Feature Engineering:** The data is cleaned, merged, and transformed to prepare it for machine learning.
-4.  **Model Training:** Three different machine learning models are trained and evaluated:
-    - Logistic Regression
-    - Random Forest
-    - XGBoost
-5.  **Prediction:** The best-performing model (XGBoost) is used to make predictions on a new, unseen dataset.
+MIT licensed. By [Kevin Y](https://www.kevinyy.com/).
